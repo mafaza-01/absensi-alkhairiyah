@@ -58,6 +58,7 @@
     .bg-ok { background: #dcfce7; color: #166534; }
     .bg-no { background: #fee2e2; color: #991b1b; }
     .alert-box { padding: 11px; border-radius: 8px; margin-top: 10px; font-weight: 600; text-align: center; font-size: 13px; }
+    .formula-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; text-align: center; margin-top: 14px; }
   </style>
 </head>
 <body>
@@ -87,17 +88,10 @@
 
       <!-- Mode Scan QR -->
       <div id="pub-mode-scan">
-        <h3 style="margin-top:0;">Pemindai Kartu QR & Input Cepat</h3>
-        <div id="qr-reader-public" style="width:100%; border-radius:10px; overflow:hidden;"></div>
-        <button class="btn" style="width:100%; margin-top:10px;" onclick="startScanner('qr-reader-public', 'fb-public')">📷 Aktifkan Kamera / Upload Gambar QR</button>
-
-        <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;">
-          <label style="font-size:11px; font-weight:bold; color:var(--muted);">ATAU GUNAKAN SCANNER USB / KETIK NISN & ID GURU:</label>
-          <div style="display:flex; gap:6px; margin-top:4px;">
-            <input type="text" id="manual-qr-input" placeholder="Scan USB / ketik ID lalu Enter..." style="margin:0;" onkeydown="if(event.key==='Enter') kirimKodeManual('manual-qr-input', 'fb-public')">
-            <button class="btn btn-green" style="white-space:nowrap;" onclick="kirimKodeManual('manual-qr-input', 'fb-public')">Absen</button>
-          </div>
-        </div>
+        <h3 style="margin-top:0;">Arahkan Kartu QR ke Kamera</h3>
+        <div id="qr-reader-public" style="width:100%; border-radius:10px; overflow:hidden; background:#000; min-height:220px;"></div>
+        <select id="cam-select-public" class="hidden" style="margin-top:8px;"></select>
+        <button class="btn" style="width:100%; margin-top:10px;" onclick="startScanner('qr-reader-public', 'fb-public', 'cam-select-public')">Aktifkan Kamera Scanner</button>
         <div id="fb-public" class="alert-box hidden"></div>
       </div>
 
@@ -358,17 +352,10 @@
       <!-- PAGE 9: SCANNER DI DALAM ADMIN -->
       <section id="pg-scan" class="hidden">
         <div class="panel" style="max-width:500px;">
-          <h3>Scanner QR Terpadu & Input Cepat</h3>
-          <div id="qr-reader-admin" style="width:100%; border-radius:10px; overflow:hidden;"></div>
-          <button class="btn" style="width:100%; margin-top:10px;" onclick="startScanner('qr-reader-admin', 'fb-admin')">📷 Aktifkan Kamera / Upload Gambar QR</button>
-
-          <div style="margin-top:14px; padding-top:12px; border-top:1px dashed #cbd5e1;">
-            <label style="font-size:11px; font-weight:bold; color:var(--muted);">SCANNER USB / KETIK NISN & ID GURU:</label>
-            <div style="display:flex; gap:6px; margin-top:4px;">
-              <input type="text" id="manual-qr-admin" placeholder="Scan USB / ketik ID lalu Enter..." style="margin:0;" onkeydown="if(event.key==='Enter') kirimKodeManual('manual-qr-admin', 'fb-admin')">
-              <button class="btn btn-green" style="white-space:nowrap;" onclick="kirimKodeManual('manual-qr-admin', 'fb-admin')">Absen</button>
-            </div>
-          </div>
+          <h3>Scanner QR Terpadu</h3>
+          <div id="qr-reader-admin" style="width:100%; background:#000; min-height:220px; border-radius:10px; overflow:hidden;"></div>
+          <select id="cam-select-admin" class="hidden" style="margin-top:8px;"></select>
+          <button class="btn" style="width:100%; margin-top:10px;" onclick="startScanner('qr-reader-admin', 'fb-admin', 'cam-select-admin')">Aktifkan Kamera</button>
           <div id="fb-admin" class="alert-box hidden"></div>
         </div>
       </section>
@@ -455,6 +442,7 @@
       document.getElementById('tbl-jadwal').innerHTML = d.listJadwal.map(j => `<tr><td>${j.hari}</td><td>${j.jamKe}</td><td>${j.namaGuru}</td><td>${j.kelas}</td><td>${j.mapel}</td></tr>`).join('');
       document.getElementById('jdw-guru').innerHTML = d.listGuru.map(g => `<option value="${g.id}|${g.nama}">${g.nama}</option>`).join('');
 
+      // Render Tabel Siswa dengan Tombol Edit & Hapus
       document.getElementById('tbl-siswa').innerHTML = d.listSiswa.map((s, idx) => `
         <tr>
           <td>${s.nisn}</td>
@@ -466,6 +454,7 @@
           </td>
         </tr>`).join('');
 
+      // Render Tabel Guru dengan Tombol Edit & Hapus
       document.getElementById('tbl-guru').innerHTML = d.listGuru.map((g, idx) => `
         <tr>
           <td>${g.id}</td>
@@ -576,6 +565,7 @@
     google.script.run.withSuccessHandler(r => { alert(r.pesan); muatSemuaData(); }).withFailureHandler(e => alert(e.message)).hapusGuruAdmin(adminAuth, idGuru);
   }
 
+  // Simpan Jadwal, Kelas, Absen Manual, Libur
   function simpanJadwal() {
     const [idGuru, namaGuru] = document.getElementById('jdw-guru').value.split('|');
     const d = { hari: document.getElementById('jdw-hari').value, idGuru, namaGuru, kelas: document.getElementById('jdw-kelas').value, mapel: document.getElementById('jdw-mapel').value, jamKe: document.getElementById('jdw-jam').value };
@@ -631,52 +621,59 @@
     osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15);
   }
 
-  // === SCANNER MULTI-MODE (KAMERA + UPLOAD GAMBAR + INPUT USB/MANUAL) ===
-  function kirimKodeManual(inputId, fbId) {
-    const inp = document.getElementById(inputId);
-    const kode = inp.value.trim();
-    if (!kode) return;
-    inp.value = '';
-    eksekusiProsesQr(kode, fbId);
-  }
-
-  function eksekusiProsesQr(kode, fbId, scannerToResume = null) {
+  // === PERBAIKAN DETEKSI KAMERA MULTI-PERANGKAT ===
+  async function startScanner(elId, fbId, selectId) {
     const fb = document.getElementById(fbId);
-    fb.className = 'alert-box bg-ok';
-    fb.innerText = 'Memproses data...';
-    fb.classList.remove('hidden');
+    try {
+      if (activeScanner) {
+        await activeScanner.stop().catch(() => {});
+        activeScanner.clear();
+      }
 
-    google.script.run
-      .withSuccessHandler(res => {
-        bunyiBeep();
-        fb.className = 'alert-box bg-ok';
-        fb.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
-        if (scannerToResume) setTimeout(() => scannerToResume.resume(), 1800);
-      })
-      .withFailureHandler(err => {
+      const devices = await Html5Qrcode.getCameras();
+      if (!devices || devices.length === 0) {
         fb.className = 'alert-box bg-no';
-        fb.innerText = err.message;
-        if (scannerToResume) setTimeout(() => scannerToResume.resume(), 2200);
-      })
-      .prosesScanQrTerpadu(kode);
-  }
+        fb.innerText = 'Kamera tidak ditemukan pada perangkat ini.';
+        fb.classList.remove('hidden');
+        return;
+      }
 
-  function startScanner(elId, fbId) {
-    if (activeScanner) {
-      activeScanner.clear().catch(() => {});
+      // Isi pilihan kamera jika lebih dari 1 (misal kamera depan/belakang)
+      const sel = document.getElementById(selectId);
+      if (devices.length > 1) {
+        sel.innerHTML = devices.map(d => `<option value="${d.id}">${d.label || 'Kamera ' + d.id}</option>`).join('');
+        sel.classList.remove('hidden');
+      }
+
+      // Pilih kamera belakang jika ada, atau gunakan kamera pertama yang tersedia
+      const camBelakang = devices.find(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear'));
+      const cameraId = sel.value || (camBelakang ? camBelakang.id : devices[0].id);
+
+      activeScanner = new Html5Qrcode(elId);
+      await activeScanner.start(cameraId, { fps: 10, qrbox: { width: 220, height: 220 } }, (kode) => {
+        activeScanner.pause();
+        fb.className = 'alert-box bg-ok';
+        fb.innerText = 'Memproses...';
+        fb.classList.remove('hidden');
+
+        google.script.run
+          .withSuccessHandler(res => {
+            bunyiBeep();
+            fb.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
+            setTimeout(() => activeScanner.resume(), 1800);
+          })
+          .withFailureHandler(err => {
+            fb.className = 'alert-box bg-no';
+            fb.innerText = err.message;
+            setTimeout(() => activeScanner.resume(), 2200);
+          })
+          .prosesScanQrTerpadu(kode);
+      });
+    } catch (err) {
+      fb.className = 'alert-box bg-no';
+      fb.innerHTML = 'Gagal mengakses kamera. Pastikan:<br>1. Izin kamera browser diatur ke <b>Izinkan (Allow)</b>.<br>2. Buka link aplikasi di tab penuh (bukan preview).';
+      fb.classList.remove('hidden');
     }
-    activeScanner = new Html5QrcodeScanner(
-      elId,
-      { fps: 10, qrbox: { width: 220, height: 220 }, rememberLastUsedCamera: true },
-      false
-    );
-    activeScanner.render(
-      (decodedText) => {
-        activeScanner.pause(true);
-        eksekusiProsesQr(decodedText, fbId, activeScanner);
-      },
-      () => {}
-    );
   }
 </script>
 </body>
