@@ -10,7 +10,7 @@
     body { margin: 0; background: #0f172a; color: #1e293b; }
     .nav { background: #1e1b4b; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
     .btn { background: #4f46e5; color: #fff; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; }
-    .card { max-width: 480px; margin: 24px auto; background: #fff; padding: 22px; border-radius: 16px; }
+    .card { max-width: 480px; margin: 24px auto; background: #fff; padding: 22px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
     .alert { padding: 12px; border-radius: 8px; margin-top: 12px; font-weight: 600; text-align: center; display: none; }
     .ok { background: #dcfce7; color: #166534; display: block; }
     .err { background: #fee2e2; color: #991b1b; display: block; }
@@ -23,15 +23,15 @@
     <button class="btn" id="btn-mode" onclick="toggleAdmin()">Panel Admin</button>
   </div>
 
-  <!-- MODE SCANNER LANGSUNG DI GITHUB (BEBAS BLOKIR KAMERA) -->
+  <!-- MODE SCANNER KAMERA QR SAJA -->
   <div id="box-scan" class="card">
-    <h3 style="margin-top:0;">Pemindai Kartu QR Guru & Siswa</h3>
-    <div id="reader" style="width:100%; border-radius:10px; overflow:hidden;"></div>
-    <button class="btn" style="width:100%; margin-top:12px;" onclick="bukaKamera()">📷 Aktifkan Kamera Sekarang</button>
+    <h3 style="margin-top:0; text-align:center;">Pemindai Kartu QR Guru & Siswa</h3>
+    <div id="reader" style="width:100%; border-radius:10px; overflow:hidden; background:#000; min-height:240px;"></div>
+    <button class="btn" style="width:100%; margin-top:12px;" onclick="bukaKamera()">📷 Aktifkan Kamera Scanner</button>
     <div id="hasil-scan" class="alert"></div>
   </div>
 
-  <!-- MODE PANEL ADMIN (IFRAME APPS SCRIPT) -->
+  <!-- MODE PANEL ADMIN -->
   <iframe id="frame-admin" src="https://script.google.com/macros/s/AKfycbzRNLxVcAdebkttwYad9qKoTV87JF6XxpYXvJQB5FtDoOGtRFY-q6L8C4oSIXyMYSwL4g/exec"></iframe>
 
   <script>
@@ -45,10 +45,15 @@
       document.getElementById('btn-mode').innerText = modeAdmin ? 'Kembali ke Scanner' : 'Panel Admin';
     }
 
-    function bunyiBeep() {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator(); osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.15);
+    // Suara ucapan "Absensi berhasil"
+    function ucapkanBerhasil() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const ucapan = new SpeechSynthesisUtterance("Absensi berhasil");
+        ucapan.lang = "id-ID";
+        ucapan.rate = 1.0;
+        window.speechSynthesis.speak(ucapan);
+      }
     }
 
     async function bukaKamera() {
@@ -62,7 +67,8 @@
           (kode) => {
             scanner.pause();
             box.className = 'alert ok';
-            box.innerText = 'Menyimpan absensi...';
+            box.innerText = 'Memproses absensi...';
+
             fetch(GAS_URL, {
               method: 'POST',
               body: JSON.stringify({ kodeQr: kode })
@@ -70,7 +76,7 @@
             .then(r => r.json())
             .then(res => {
               if (res.status === 'sukses') {
-                bunyiBeep();
+                ucapkanBerhasil();
                 box.className = 'alert ok';
                 box.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
               } else {
@@ -88,7 +94,7 @@
         );
       } catch (e) {
         box.className = 'alert err';
-        box.innerText = 'Error Kamera: ' + e;
+        box.innerText = 'Kamera tidak dapat dibuka: ' + e;
       }
     }
   </script>
