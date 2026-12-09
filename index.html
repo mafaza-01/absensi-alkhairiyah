@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>E-ABSENSI | MA. AL-KHAIRIYAH AGOM</title>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root { --navy: #1e1b4b; --primary: #4f46e5; --muted: #64748b; }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -18,44 +18,38 @@
 
     @media (max-width: 768px) {
       .split-wrap { padding: 0; display: block; background: #fff; }
-      .split-card {
-        max-width: 100%;
-        min-height: 100vh;
-        border-radius: 0;
-        box-shadow: none;
-        grid-template-columns: 1fr;
-        grid-template-rows: auto 1fr;
-      }
-      .split-left { padding: 26px 22px 28px; border-radius: 0 0 22px 22px; }
-      .split-left h1 { font-size: 24px !important; margin: 12px 0 8px !important; }
-      .split-right { padding: 22px 20px 30px; justify-content: flex-start; }
+      .split-card { max-width: 100%; min-height: 100vh; border-radius: 0; box-shadow: none; grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+      .split-left { padding: 24px 20px; border-radius: 0 0 22px 22px; }
+      .split-left h1 { font-size: 24px !important; margin: 10px 0 6px !important; }
+      .split-right { padding: 20px 18px 28px; justify-content: flex-start; }
     }
 
-    .mode-switch { display: flex; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 20px; }
-    .mode-btn { flex: 1; padding: 11px 8px; border: none; background: transparent; border-radius: 9px; font-weight: 600; font-size: 13.5px; cursor: pointer; color: var(--muted); transition: 0.2s; }
+    .mode-switch { display: flex; background: #f1f5f9; padding: 4px; border-radius: 12px; margin-bottom: 18px; }
+    .mode-btn { flex: 1; padding: 11px 8px; border: none; background: transparent; border-radius: 9px; font-weight: 600; font-size: 13.5px; cursor: pointer; color: var(--muted); }
     .mode-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
 
     .btn { background: var(--primary); color: #fff; border: none; padding: 13px 16px; border-radius: 10px; font-weight: 600; cursor: pointer; font-size: 14px; width: 100%; }
     .btn:active { transform: scale(0.99); }
-    .alert-box { padding: 12px; border-radius: 10px; margin-top: 14px; font-weight: 600; text-align: center; font-size: 13.5px; }
+    .alert-box { padding: 12px; border-radius: 10px; margin-top: 14px; font-weight: 600; text-align: center; font-size: 13.5px; line-height: 1.4; }
     .bg-ok { background: #dcfce7; color: #166534; }
     .bg-no { background: #fee2e2; color: #991b1b; }
+    .bg-wait { background: #e0e7ff; color: #3730a3; }
 
     #admin-frame-wrap { width: 100%; height: 100vh; display: flex; flex-direction: column; background: #1e1b4b; }
     .admin-bar { background: #1e1b4b; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
     iframe { flex: 1; width: 100%; border: none; background: #f4f6fb; }
+    #reader video { width: 100% !important; border-radius: 12px; object-fit: cover; }
   </style>
 </head>
 <body>
 
-  <!-- HALAMAN UTAMA (FULL SCREEN DI HP) -->
   <div id="main-screen" class="split-wrap">
     <div class="split-card">
       <div class="split-left">
         <div>
-          <span style="background:rgba(255,255,255,0.15); padding:5px 10px; border-radius:6px; font-size:11px; font-weight:bold; letter-spacing:0.5px;">🏫 ABSENSI MADRASAH</span>
+          <span style="background:rgba(255,255,255,0.15); padding:5px 10px; border-radius:6px; font-size:11px; font-weight:bold;">🏫 ABSENSI MADRASAH</span>
           <h1 style="font-size:28px; margin:16px 0 10px; line-height:1.2;">Sistem Absensi Digital</h1>
-          <p style="font-size:13px; color:#c7d2fe; line-height:1.5; margin:0 0 16px;">Platform manajemen kehadiran guru & siswa MA. Al-Khairiyah Agom berbasis QR Code terintegrasi.</p>
+          <p style="font-size:13px; color:#c7d2fe; line-height:1.5; margin:0 0 14px;">Platform manajemen kehadiran guru & siswa MA. Al-Khairiyah Agom berbasis QR Code terintegrasi.</p>
         </div>
         <div style="font-size:12px; color:#a5b4fc;">
           <div id="clock-live" style="font-weight:bold; color:#fff; margin-bottom:4px;">Memuat waktu...</div>
@@ -69,26 +63,28 @@
           <button id="sw-admin" class="mode-btn" onclick="switchMode('admin')">👨‍💼 Guru / Admin</button>
         </div>
 
-        <h3 style="margin:0 0 14px; font-size:16px;">Arahkan Kartu QR ke Kamera</h3>
-        <div id="reader" style="width:100%; border-radius:12px; overflow:hidden; background:#000; min-height:240px;"></div>
+        <h3 style="margin:0 0 12px; font-size:16px;">Arahkan Kartu QR ke Kamera</h3>
+        <div id="reader" style="width:100%; border-radius:12px; overflow:hidden; background:#000; min-height:250px;"></div>
         <button class="btn" style="margin-top:14px;" onclick="bukaKamera()">📷 Aktifkan Kamera Scanner</button>
         <div id="hasil-scan" class="alert-box hidden"></div>
       </div>
     </div>
   </div>
 
-  <!-- HALAMAN DASHBOARD ADMIN (FULL SCREEN) -->
   <div id="admin-frame-wrap" class="hidden">
     <div class="admin-bar">
       <strong>MA. AL-KHAIRIYAH AGOM</strong>
       <button onclick="switchMode('scan')" style="background:#4f46e5; color:#fff; border:none; padding:7px 12px; border-radius:7px; font-weight:600; cursor:pointer;">← Kembali ke Scanner</button>
     </div>
-    <iframe allow="camera *; microphone *" src="https://script.google.com/macros/s/AKfycbzRNLxVcAdebkttwYad9qKoTV87JF6XxpYXvJQB5FtDoOGtRFY-q6L8C4oSIXyMYSwL4g/exec"></iframe>
+    <iframe id="frame-admin" allow="camera *; microphone *" src="https://script.google.com/macros/s/AKfycbzRNLxVcAdebkttwYad9qKoTV87JF6XxpYXvJQB5FtDoOGtRFY-q6L8C4oSIXyMYSwL4g/exec"></iframe>
   </div>
 
   <script>
+    // PASTIKAN URL INI SAMA PERSIS DENGAN URL DEPLOYMENT /exec TERBARU KAMU
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzRNLxVcAdebkttwYad9qKoTV87JF6XxpYXvJQB5FtDoOGtRFY-q6L8C4oSIXyMYSwL4g/exec";
-    let scanner = null, audioCtx = null;
+    document.getElementById('frame-admin').src = GAS_URL;
+
+    let scanner = null, audioCtx = null, sedangProses = false;
 
     function updateJam() {
       const now = new Date();
@@ -115,8 +111,7 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
         if ('speechSynthesis' in window) {
-          const diam = new SpeechSynthesisUtterance("");
-          window.speechSynthesis.speak(diam);
+          window.speechSynthesis.speak(new SpeechSynthesisUtterance(""));
         }
       } catch (e) {}
     }
@@ -154,31 +149,34 @@
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
+    function tampilStatus(tipe, teks) {
+      const box = document.getElementById('hasil-scan');
+      box.className = 'alert-box ' + tipe;
+      box.innerHTML = teks;
+      box.classList.remove('hidden');
+    }
+
     async function bukaKamera() {
       pancingAudioBrowser();
-      const box = document.getElementById('hasil-scan');
-      box.className = 'alert-box bg-ok';
-      box.innerText = 'Menyiapkan kamera...';
-      box.classList.remove('hidden');
+      sedangProses = false;
+      tampilStatus('bg-wait', 'Membuka kamera...');
 
       try {
-        if (scanner) await scanner.stop().catch(() => {});
-        scanner = new Html5Qrcode("reader");
+        if (scanner) {
+          await scanner.stop().catch(() => {});
+          scanner.clear();
+        }
+        scanner = new Html5Qrcode("reader", {
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        });
+
         await scanner.start(
           { facingMode: "environment" },
-          {
-            fps: 15,
-            qrbox: (viewfinderWidth, viewfinderHeight) => {
-              const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
-              const size = Math.floor(minEdge * 0.75);
-              return { width: size, height: size };
-            }
-          },
+          { fps: 12 }, // Tanpa qrbox agar SELURUH area layar kamera aktif mendeteksi QR
           (kode) => {
-            scanner.pause();
-            box.className = 'alert-box bg-ok';
-            box.innerText = 'QR Terbaca (' + kode + '), menyimpan...';
-            box.classList.remove('hidden');
+            if (sedangProses) return;
+            sedangProses = true;
+            tampilStatus('bg-wait', 'QR Terbaca: <b>' + kode + '</b><br>Menyimpan ke server...');
 
             fetch(GAS_URL, {
               method: 'POST',
@@ -186,31 +184,34 @@
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ kodeQr: kode })
             })
-            .then(r => r.json())
+            .then(async r => {
+              const txt = await r.text();
+              try {
+                return JSON.parse(txt);
+              } catch (e) {
+                throw new Error('Server mengirim HTML (Cek Deployment Apps Script: pastikan akses "Siapa saja").');
+              }
+            })
             .then(res => {
               if (res.status === 'sukses') {
                 suaraAbsensiBerhasil();
-                box.className = 'alert-box bg-ok';
-                box.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
+                tampilStatus('bg-ok', `✅ [${res.kategori}] ${res.nama}<br><small>${res.info}</small>`);
               } else {
-                box.className = 'alert-box bg-no';
-                box.innerText = res.pesan;
+                tampilStatus('bg-no', '⚠️ ' + res.pesan);
               }
-              setTimeout(() => scanner.resume(), 1800);
+              setTimeout(() => { sedangProses = false; }, 2200);
             })
             .catch(err => {
-              box.className = 'alert-box bg-no';
-              box.innerText = 'Gagal terhubung ke server: ' + err;
-              setTimeout(() => scanner.resume(), 2000);
+              tampilStatus('bg-no', '❌ ' + err.message);
+              setTimeout(() => { sedangProses = false; }, 2500);
             });
           },
           () => {}
         );
-        box.classList.add('hidden');
+
+        tampilStatus('bg-wait', 'Kamera aktif. Arahkan kartu QR ke layar.');
       } catch (e) {
-        box.className = 'alert-box bg-no';
-        box.innerText = 'Kamera tidak dapat dibuka: ' + e;
-        box.classList.remove('hidden');
+        tampilStatus('bg-no', 'Kamera tidak dapat dibuka: ' + e);
       }
     }
   </script>
