@@ -91,15 +91,7 @@
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzRNLxVcAdebkttwYad9qKoTV87JF6XxpYXvJQB5FtDoOGtRFY-q6L8C4oSIXyMYSwL4g/exec";
-    let scanner = null;
-
-    // Otomatis pindah ke kamera GitHub jika menu Scan Absensi di Admin diklik
-    window.addEventListener('message', function(e) {
-      if (e.data === 'BUKA_SCANNER_UTAMA') {
-        switchMode('scan');
-        bukaKamera();
-      }
-    });
+    let scanner = null, audioCtx = null;
 
     function updateJam() {
       const now = new Date();
@@ -121,17 +113,54 @@
       }
     }
 
-    function ucapkanBerhasil() {
+    // Pancing izin audio browser saat tombol kamera diklik pertama kali
+    function pancingAudioBrowser() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if ('speechSynthesis' in window) {
+          const diam = new SpeechSynthesisUtterance("");
+          window.speechSynthesis.speak(diam);
+        }
+      } catch (e) {}
+    }
+
+    // Bunyi Beep + Suara "Absensi berhasil"
+    function suaraAbsensiBerhasil() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.14);
+      } catch (e) {}
+
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
-        const ucapan = new SpeechSynthesisUtterance("Absensi berhasil");
-        ucapan.lang = "id-ID";
-        ucapan.rate = 1.0;
-        window.speechSynthesis.speak(ucapan);
+        setTimeout(() => {
+          const ucapan = new SpeechSynthesisUtterance("Absensi berhasil");
+          const daftarSuara = window.speechSynthesis.getVoices();
+          const suaraIndo = daftarSuara.find(v => v.lang.includes('id') || v.lang.includes('ID'));
+          if (suaraIndo) ucapan.voice = suaraIndo;
+          ucapan.lang = "id-ID";
+          ucapan.volume = 1.0;
+          ucapan.rate = 0.95;
+          window.speechSynthesis.speak(ucapan);
+        }, 160);
       }
     }
 
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
     async function bukaKamera() {
+      pancingAudioBrowser();
       const box = document.getElementById('hasil-scan');
       try {
         if (scanner) await scanner.stop().catch(() => {});
@@ -152,7 +181,7 @@
             .then(r => r.json())
             .then(res => {
               if (res.status === 'sukses') {
-                ucapkanBerhasil();
+                suaraAbsensiBerhasil();
                 box.className = 'alert-box bg-ok';
                 box.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
               } else {
