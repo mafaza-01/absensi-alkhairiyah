@@ -11,13 +11,11 @@
     html, body { margin: 0; padding: 0; width: 100%; min-height: 100vh; background: #0f172a; color: #1e293b; }
     .hidden { display: none !important; }
 
-    /* TAMPILAN DESKTOP */
     .split-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
     .split-card { max-width: 880px; width: 100%; background: #fff; border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; box-shadow: 0 20px 40px rgba(0,0,0,0.35); }
     .split-left { background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%); color: #fff; padding: 36px; display: flex; flex-direction: column; justify-content: space-between; }
     .split-right { padding: 36px; background: #fff; display: flex; flex-direction: column; justify-content: center; }
 
-    /* TAMPILAN FULL-SCREEN KHUSUS HANDPHONE / TABLET */
     @media (max-width: 768px) {
       .split-wrap { padding: 0; display: block; background: #fff; }
       .split-card {
@@ -43,7 +41,6 @@
     .bg-ok { background: #dcfce7; color: #166534; }
     .bg-no { background: #fee2e2; color: #991b1b; }
 
-    /* PANEL ADMIN FULL SCREEN */
     #admin-frame-wrap { width: 100%; height: 100vh; display: flex; flex-direction: column; background: #1e1b4b; }
     .admin-bar { background: #1e1b4b; color: #fff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
     iframe { flex: 1; width: 100%; border: none; background: #f4f6fb; }
@@ -97,7 +94,104 @@
       const now = new Date();
       const tgl = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
       const jam = now.toLocaleTimeString('id-ID');
-      document.getElementById('clock-live').innerText = `${tgl} • ${jam}`; } updateJam(); setInterval(updateJam, 1000);  function switchMode(mode) { if (mode === 'admin') { if (scanner) scanner.stop().catch(() => {}); document.getElementById('main-screen').classList.add('hidden'); document.getElementById('admin-frame-wrap').classList.remove('hidden'); } else { document.getElementById('admin-frame-wrap').classList.add('hidden'); document.getElementById('main-screen').classList.remove('hidden'); } }  function pancingAudioBrowser() { try { if (!audioCtx) audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); if ('speechSynthesis' in window) { const diam = new SpeechSynthesisUtterance(""); window.speechSynthesis.speak(diam); } } catch (e) {} }  function suaraAbsensiBerhasil() { try { if (!audioCtx) audioCtx = new (window.AudioContext \vert{}\vert{} window.webkitAudioContext)(); const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(880, audioCtx.currentTime); gain.gain.setValueAtTime(0.3, audioCtx.currentTime); osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.14); } catch (e) {}  if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); setTimeout(() => { const ucapan = new SpeechSynthesisUtterance("Absensi berhasil"); const daftarSuara = window.speechSynthesis.getVoices(); const suaraIndo = daftarSuara.find(v => v.lang.includes('id') \vert{}\vert{} v.lang.includes('ID')); if (suaraIndo) ucapan.voice = suaraIndo; ucapan.lang = "id-ID"; ucapan.volume = 1.0; ucapan.rate = 0.95; window.speechSynthesis.speak(ucapan); }, 160); } }  if ('speechSynthesis' in window) { window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices(); }  async function bukaKamera() { pancingAudioBrowser(); const box = document.getElementById('hasil-scan'); box.className = 'alert-box bg-ok'; box.innerText = 'Menyiapkan kamera...'; box.classList.remove('hidden');  try { if (scanner) await scanner.stop().catch(() => {}); scanner = new Html5Qrcode("reader"); await scanner.start( { facingMode: "environment" }, { fps: 15, qrbox: (viewfinderWidth, viewfinderHeight) => { const minEdge = Math.min(viewfinderWidth, viewfinderHeight); const size = Math.floor(minEdge * 0.75); return { width: size, height: size }; } }, (kode) => { scanner.pause(); box.className = 'alert-box bg-ok'; box.innerText = 'QR Terbaca (' + kode + '), menyimpan...'; box.classList.remove('hidden');  fetch(GAS_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kodeQr: kode }) }) .then(r => r.json()) .then(res => { if (res.status === 'sukses') { suaraAbsensiBerhasil(); box.className = 'alert-box bg-ok'; box.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
+      document.getElementById('clock-live').innerText = `${tgl} • ${jam}`;
+    }
+    updateJam();
+    setInterval(updateJam, 1000);
+
+    function switchMode(mode) {
+      if (mode === 'admin') {
+        if (scanner) scanner.stop().catch(() => {});
+        document.getElementById('main-screen').classList.add('hidden');
+        document.getElementById('admin-frame-wrap').classList.remove('hidden');
+      } else {
+        document.getElementById('admin-frame-wrap').classList.add('hidden');
+        document.getElementById('main-screen').classList.remove('hidden');
+      }
+    }
+
+    function pancingAudioBrowser() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if ('speechSynthesis' in window) {
+          const diam = new SpeechSynthesisUtterance("");
+          window.speechSynthesis.speak(diam);
+        }
+      } catch (e) {}
+    }
+
+    function suaraAbsensiBerhasil() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.14);
+      } catch (e) {}
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        setTimeout(() => {
+          const ucapan = new SpeechSynthesisUtterance("Absensi berhasil");
+          const daftarSuara = window.speechSynthesis.getVoices();
+          const suaraIndo = daftarSuara.find(v => v.lang.includes('id') || v.lang.includes('ID'));
+          if (suaraIndo) ucapan.voice = suaraIndo;
+          ucapan.lang = "id-ID";
+          ucapan.volume = 1.0;
+          ucapan.rate = 0.95;
+          window.speechSynthesis.speak(ucapan);
+        }, 160);
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    async function bukaKamera() {
+      pancingAudioBrowser();
+      const box = document.getElementById('hasil-scan');
+      box.className = 'alert-box bg-ok';
+      box.innerText = 'Menyiapkan kamera...';
+      box.classList.remove('hidden');
+
+      try {
+        if (scanner) await scanner.stop().catch(() => {});
+        scanner = new Html5Qrcode("reader");
+        await scanner.start(
+          { facingMode: "environment" },
+          {
+            fps: 15,
+            qrbox: (viewfinderWidth, viewfinderHeight) => {
+              const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+              const size = Math.floor(minEdge * 0.75);
+              return { width: size, height: size };
+            }
+          },
+          (kode) => {
+            scanner.pause();
+            box.className = 'alert-box bg-ok';
+            box.innerText = 'QR Terbaca (' + kode + '), menyimpan...';
+            box.classList.remove('hidden');
+
+            fetch(GAS_URL, {
+              method: 'POST',
+              redirect: 'follow',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ kodeQr: kode })
+            })
+            .then(r => r.json())
+            .then(res => {
+              if (res.status === 'sukses') {
+                suaraAbsensiBerhasil();
+                box.className = 'alert-box bg-ok';
+                box.innerHTML = `[${res.kategori}] ${res.nama}<br><small>${res.info}</small>`;
               } else {
                 box.className = 'alert-box bg-no';
                 box.innerText = res.pesan;
